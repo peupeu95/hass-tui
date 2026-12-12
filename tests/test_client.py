@@ -39,6 +39,10 @@ async def test_connect_get_states_and_service(mock_ha):
 
         await client.call_service("cover", "set_cover_position", {"entity_id": "cover.volet_salon", "position": 30})
         assert mock_ha.states["cover.volet_salon"]["attributes"]["current_position"] == 30
+
+        await client.call_service("light", "turn_on", {"entity_id": "light.salon", "color_temp_kelvin": 2700})
+        assert mock_ha.states["light.salon"]["attributes"]["color_temp_kelvin"] == 2700
+        assert mock_ha.states["light.salon"]["attributes"]["color_temp"] == 370  # mireds (1e6/2700)
     finally:
         await client.stop()
 

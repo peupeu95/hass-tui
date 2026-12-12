@@ -270,6 +270,7 @@ class HelpScreen(ModalScreen[None]):
   toggle light.salon        on/off/open/close/stop/play/pause/lock/unlock/start...
   set cover.volet 50        luminosité (light), position (cover), volume (media_player),
                             température (climate), vitesse % (fan)
+  set light.salon kelvin 2700  # température de couleur (Kelvin) — aussi : set light.salon 2700k
   updates · events · all · reconnect · help · quit
 
 Les notifications apparaissent en haut à droite quand un item passe

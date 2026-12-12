@@ -78,8 +78,9 @@ hass-tui
 
 ```
 toggle light.salon          # aussi : on, off, open, close, stop, play, pause, lock, unlock, start, dock
-set light.salon 60          # luminosité % (light), position (cover), volume % (media_player),
-                            # température (climate), vitesse % (fan)
+set light.salon 60           # luminosité % (light), position (cover), volume % (media_player),
+                             # température (climate), vitesse % (fan)
+set light.salon kelvin 2700   # température de couleur en Kelvin (aussi : set light.salon 2700k)
 set cover.volet 30
 updates · events · all · reconnect · help · quit
 ```

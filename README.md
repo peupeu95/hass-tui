@@ -14,8 +14,9 @@ changements d'état et des mises à jour. Pas d'automations, pas de dashboards.
 - Palette de commandes **Ctrl+P** (recherche floue d'item incluse).
 - **Notifications** (toast en haut à droite) quand n'importe quel item passe à
   `on` / `off` / `unavailable`, et quand une **mise à jour est disponible**.
-- Écran **mises à jour** (`u`) : voir les versions installées/disponibles et
-  lancer l'installation (`update.install`) ou ignorer une mise à jour.
+- Écran **mises à jour** (`u`) : n'affiche **par défaut que les mises à jour
+  disponibles** (bouton « Tout afficher » / touche `a` pour voir aussi celles à jour),
+  lancer l'installation (`update.install`) ou ignorer — sur la ligne sélectionnée.
 - **Journal des événements** (`e`) : historique des changements d'état reçus en
   temps réel via WebSocket.
 - Reconnexion automatique avec délai configurable.

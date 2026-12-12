@@ -122,7 +122,7 @@ class UpdatesScreen(ModalScreen[None]):
     }
     """
 
-    BINDINGS = [("escape", "dismiss", "Fermer"), ("q", "dismiss", "Fermer")]
+    BINDINGS = [("escape", "dismiss", "Fermer"), ("q", "dismiss", "Fermer"), ("a", "toggle_all", "Toutes/dispo")]
 
     def compose(self) -> ComposeResult:
         with Vertical(id="updates"):
@@ -131,28 +131,38 @@ class UpdatesScreen(ModalScreen[None]):
             with Horizontal(id="updates_buttons"):
                 yield Button("Installer", id="btn_install", variant="primary")
                 yield Button("Ignorer", id="btn_skip")
+                yield Button("Tout afficher", id="btn_all")
                 yield Button("Rafraîchir", id="btn_refresh")
                 yield Button("Fermer", id="btn_close")
 
     def on_mount(self) -> None:
         self._current: str | None = None
+        self._show_all = False  # par défaut : seules les mises à jour disponibles (state == "on")
         table = self.query_one("#updates_table", DataTable)
         table.add_columns("Nom", "Entity ID", "Installée", "Disponible", "État")
         self.refresh_table()
 
     def update_entities(self) -> list[tuple[str, dict]]:
+        """Entités update affichées : seulement celles en attente (state == "on"),
+        ou toutes si _show_all est activé (bouton « Tout afficher » / touche a)."""
         app = self.app
         states = getattr(app, "states", {})
         return sorted(
-            ((eid, st) for eid, st in states.items() if domain_of(eid) == "update"),
+            ((eid, st) for eid, st in states.items()
+             if domain_of(eid) == "update" and (self._show_all or st.get("state") == "on")),
             key=lambda item: (item[1].get("state") != "on", friendly_name(item[1]).casefold()),
         )
+
+    def action_toggle_all(self) -> None:
+        self._show_all = not getattr(self, "_show_all", False)
+        self.refresh_table()
 
     def refresh_table(self) -> None:
         table = self.query_one("#updates_table", DataTable)
         table.clear(columns=True)
         table.add_columns("Nom", "Entity ID", "Installée", "Disponible", "État")
-        for eid, st in self.update_entities():
+        entities = self.update_entities()
+        for eid, st in entities:
             attrs = st.get("attributes", {})
             state = st.get("state", "?")
             table.add_row(
@@ -163,8 +173,19 @@ class UpdatesScreen(ModalScreen[None]):
                 state,
                 key=eid,
             )
-        if not self.update_entities():
-            self.query_one("#updates_title", Label).update("⬆️ Aucune mise à jour disponible 🎉")
+        if self._current not in {eid for eid, _ in entities}:
+            self._current = None
+        states = getattr(self.app, "states", {})
+        all_updates = [(eid, st) for eid, st in states.items() if domain_of(eid) == "update"]
+        pending = sum(1 for _, st in all_updates if st.get("state") == "on")
+        title = self.query_one("#updates_title", Label)
+        if self._show_all:
+            title.update(f"⬆️ Mises à jour : {pending} disponible(s) sur {len(all_updates)}")
+        elif pending:
+            title.update(f"⬆️ {pending} mise(s) à jour disponible(s)")
+        else:
+            title.update("⬆️ Aucune mise à jour disponible 🎉")
+        self.query_one("#btn_all", Button).label = "Dispo seulement" if self._show_all else "Tout afficher"
 
     @on(DataTable.RowHighlighted, "#updates_table")
     def _on_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
@@ -197,6 +218,10 @@ class UpdatesScreen(ModalScreen[None]):
     @on(Button.Pressed, "#btn_skip")
     async def _skip(self, event: Button.Pressed) -> None:
         await self.skip_selected()
+
+    @on(Button.Pressed, "#btn_all")
+    def _toggle_all(self, event: Button.Pressed) -> None:
+        self.action_toggle_all()
 
     @on(Button.Pressed, "#btn_refresh")
     async def _refresh(self, event: Button.Pressed) -> None:
@@ -234,7 +259,7 @@ class HelpScreen(ModalScreen[None]):
   :            ligne de commande
   Ctrl+P       palette de commandes (recherche floue d'item inclus)
   t            basculer l'item sélectionné (on/off)
-  u            mises à jour (voir + lancer l'installation)
+  u            mises à jour (dispo seulement ; 'a' = tout afficher, Installer = la sélection)
   e            afficher/masquer le journal des changements d'état
   a            afficher aussi les items passifs (capteurs, météo...)
   r            forcer la reconnexion

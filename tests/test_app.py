@@ -110,7 +110,15 @@ async def test_update_banner_and_install(mock_ha):
         assert isinstance(app.screen, UpdatesScreen)
         screen = app.screen
         table = screen.query_one("#updates_table", DataTable)
+        # par défaut, seules les mises à jour disponibles (state == "on") sont listées
+        assert table.row_count == 1
+        # "a" / bouton « Tout afficher » : toutes les entités update
+        screen.action_toggle_all()
+        await pilot.pause()
         assert table.row_count == 2
+        screen.action_toggle_all()
+        await pilot.pause()
+        assert table.row_count == 1
 
         screen._current = "update.home_assistant_core"
         await screen.install_selected()

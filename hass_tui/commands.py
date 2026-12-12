@@ -92,13 +92,29 @@ def resolve_command(parsed: ParsedCommand, states: dict[str, dict]) -> tuple[str
         raise CommandError("commande interne, pas un service")
     if verb == "set":
         if len(parsed.args) < 2:
-            raise CommandError("usage : set <entité> <valeur>   ex: set light.salon 60")
+            raise CommandError("usage : set <entité> <valeur>   ex: set light.salon 60   |   set light.salon kelvin 2700")
         eid = resolve_entity_id(parsed.args[0], states)
+        domain = domain_of(eid)
+        # set light.x kelvin 2700  /  set light.x 2700k  -> température de couleur (Kelvin)
+        if domain == "light":
+            raw = parsed.args[1]
+            kelvin_arg = None
+            if len(parsed.args) >= 3 and raw.casefold() in ("kelvin", "k"):
+                kelvin_arg = parsed.args[2]
+            elif raw.casefold().endswith("k"):
+                kelvin_arg = raw[:-1]
+            if kelvin_arg is not None:
+                try:
+                    kelvin = float(kelvin_arg.replace(",", "."))
+                except ValueError:
+                    raise CommandError(f"température invalide : {kelvin_arg!r} (kelvin attendu, ex: 2700)")
+                if not (1000 <= kelvin <= 10000):
+                    raise CommandError(f"kelvin hors plage : {kelvin:g} (attendu environ 2000–6500)")
+                return "light", "turn_on", eid, {"color_temp_kelvin": int(round(kelvin))}
         try:
             value = float(parsed.args[1].replace(",", "."))
         except ValueError:
             raise CommandError(f"valeur invalide : {parsed.args[1]!r} (nombre attendu)")
-        domain = domain_of(eid)
         if domain not in SET_MAP:
             raise CommandError(f"`set` non supporté pour le domaine `{domain}`")
         svc_domain, service, make_data = SET_MAP[domain]

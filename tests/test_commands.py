@@ -47,6 +47,24 @@ def test_set_light_brightness():
     assert data == {"brightness_pct": 60.0}
 
 
+def test_set_light_kelvin_keyword():
+    domain, service, eid, data = resolve_command(parse_command("set salon kelvin 2700"), STATES)
+    assert (domain, service, eid) == ("light", "turn_on", "light.salon")
+    assert data == {"color_temp_kelvin": 2700}
+
+
+def test_set_light_kelvin_suffix_k():
+    _, _, _, data = resolve_command(parse_command("set light.salon 4000k"), STATES)
+    assert data == {"color_temp_kelvin": 4000}
+
+
+def test_set_light_kelvin_invalid():
+    with pytest.raises(CommandError, match="température invalide"):
+        resolve_command(parse_command("set light.salon kelvin abc"), STATES)
+    with pytest.raises(CommandError, match="hors plage"):
+        resolve_command(parse_command("set light.salon kelvin 99999"), STATES)
+
+
 def test_set_cover_position():
     _, service, eid, data = resolve_command(parse_command("set cover.volet_salon 30"), STATES)
     assert service == "set_cover_position"

@@ -173,6 +173,10 @@ class MockHA:
                 attrs = {}
                 if "brightness_pct" in data:
                     attrs["brightness"] = round(data["brightness_pct"] / 100 * 255)
+                if "color_temp_kelvin" in data:
+                    kelvin = int(data["color_temp_kelvin"])
+                    attrs["color_temp_kelvin"] = kelvin
+                    attrs["color_temp"] = round(1_000_000 / kelvin)  # mireds
                 set_state("on", **attrs)
             elif service == "turn_off":
                 set_state("off")

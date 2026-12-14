@@ -22,7 +22,8 @@ from .commands import CommandError, META_VERBS, parse_command, resolve_command, 
 from .config import Config
 from .entities import PASSIVE_DOMAINS, domain_of, friendly_name, icon_for, state_style
 from .fuzzy import fuzzy_score
-from .screens import EntityPicker, HelpScreen, UpdatesScreen
+from .graphs import History, parse_value
+from .screens import EntityPicker, GraphsScreen, HelpScreen, UpdatesScreen
 
 
 class StatesLoaded(Message):
@@ -144,6 +145,7 @@ class HassApp(App[None]):
         Binding("t", "toggle_selected", "Basculer"),
         Binding("a", "toggle_passive", "Tous les items"),
         Binding("r", "reconnect", "Reconnecter"),
+        Binding("g", "graphs", "Graphiques"),
         Binding("?", "help", "Aide"),
         Binding("escape", "focus_table", show=False),
     ]
@@ -158,6 +160,7 @@ class HassApp(App[None]):
         self._loaded = asyncio.Event()
         self._update_notified: set[tuple[str, str]] = set()
         self._widget_seq = 0
+        self.history = History(size=config.graph_history_size)
         self.client = HomeAssistantClient(
             config.url,
             config.token,
@@ -207,6 +210,10 @@ class HassApp(App[None]):
     def on_states_loaded(self, msg: StatesLoaded) -> None:
         self.states = {s["entity_id"]: s for s in msg.states}
         self._loaded.set()
+        for eid, st in self.states.items():
+            v = parse_value(st.get("state"))
+            if v is not None:
+                self.history.push(eid, v)
         self.refresh_entity_table()
         self.check_updates(notify=True)
         if self.selected is None:
@@ -230,6 +237,9 @@ class HassApp(App[None]):
         eid = change.entity_id
         if change.new_state is not None:
             self.states[eid] = change.new_state
+            v = parse_value(change.new_state.get("state"))
+            if v is not None:
+                self.history.push(eid, v)
         else:
             self.states.pop(eid, None)
         old = change.old_state.get("state") if change.old_state else None
@@ -521,6 +531,8 @@ class HassApp(App[None]):
             self.action_toggle_passive()
         elif verb in ("ls", "liste"):
             self.notify(f"{len(self.visible_entities())} item(s) affiché(s) sur {len(self.states)}", timeout=4)
+        elif verb in ("graphs", "graphique", "graphiques"):
+            self.action_graphs()
         elif verb in ("help", "aide"):
             self.action_help()
 
@@ -571,6 +583,9 @@ class HassApp(App[None]):
 
     async def _reconnect(self) -> None:
         await self.client.reconnect()
+
+    def action_graphs(self) -> None:
+        self.push_screen(GraphsScreen())
 
     def action_help(self) -> None:
         self.push_screen(HelpScreen())

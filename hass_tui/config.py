@@ -30,6 +30,13 @@ event_log_size = 200
 reconnect_delay = 5.0
 # Afficher aussi les items "passifs" (capteurs, météo, personnes...) :
 show_passive = false
+
+# Graphiques (touche "g") : patterns glob des capteurs numériques à tracer.
+# Ajuste selon tes capteurs réels (voir HA : Outils de développement -> États) :
+graph_cpu_pattern = "sensor.docker_*cpu"
+graph_ram_pattern = "sensor.docker_*ram"
+graph_history_size = 240      # points conservés par capteur
+graph_refresh = 5.0           # secondes entre deux rafraîchissements des graphiques
 """
 
 
@@ -51,6 +58,10 @@ class Config:
     event_log_size: int = 200
     reconnect_delay: float = 5.0
     show_passive: bool = False
+    graph_cpu_pattern: str = "sensor.docker_*cpu"
+    graph_ram_pattern: str = "sensor.docker_*ram"
+    graph_history_size: int = 240
+    graph_refresh: float = 5.0
 
     @property
     def ws_url(self) -> str:
@@ -100,6 +111,10 @@ def load_config(path: str | os.PathLike | None = None,
         event_log_size=int(data.get("event_log_size", 200)),
         reconnect_delay=float(data.get("reconnect_delay", 5.0)),
         show_passive=bool(data.get("show_passive", False)),
+        graph_cpu_pattern=str(data.get("graph_cpu_pattern", "sensor.docker_*cpu")),
+        graph_ram_pattern=str(data.get("graph_ram_pattern", "sensor.docker_*ram")),
+        graph_history_size=int(data.get("graph_history_size", 240)),
+        graph_refresh=float(data.get("graph_refresh", 5.0)),
     )
 
 

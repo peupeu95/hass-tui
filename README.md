@@ -19,6 +19,9 @@ changements d'état et des mises à jour. Pas d'automations, pas de dashboards.
   lancer l'installation (`update.install`) ou ignorer — sur la ligne sélectionnée.
 - **Journal des événements** (`e`) : historique des changements d'état reçus en
   temps réel via WebSocket.
+- **Graphiques CPU/RAM** (`g`) : sparklines ASCII alimentées en direct par les
+  `state_changed`, pour des patterns de capteurs configurables
+  (`graph_cpu_pattern = "sensor.docker_*cpu"`, `graph_ram_pattern = "sensor.docker_*ram"`).
 - Reconnexion automatique avec délai configurable.
 
 ## Installation
@@ -68,6 +71,7 @@ hass-tui
 | `Ctrl+P` | palette de commandes |
 | `t` | basculer l'item sélectionné |
 | `u` | mises à jour (voir + installer) |
+| `g` | graphiques CPU/RAM (patterns `sensor.docker_*cpu` / `sensor.docker_*ram`) |
 | `e` | afficher/masquer le journal d'événements |
 | `a` | afficher aussi les items passifs (capteurs, météo, personnes…) |
 | `r` | forcer la reconnexion |
@@ -78,10 +82,11 @@ hass-tui
 
 ```
 toggle light.salon          # aussi : on, off, open, close, stop, play, pause, lock, unlock, start, dock
-set light.salon 60          # luminosité % (light), position (cover), volume % (media_player),
-                            # température (climate), vitesse % (fan)
+set light.salon 60           # luminosité % (light), position (cover), volume % (media_player),
+                             # température (climate), vitesse % (fan)
+set light.salon kelvin 2700   # température de couleur en Kelvin (aussi : set light.salon 2700k)
 set cover.volet 30
-updates · events · all · reconnect · help · quit
+updates · events · graphs · all · reconnect · help · quit
 ```
 
 Les noms partiels fonctionnent : `toggle salon` trouve `light.salon` (s'il est unique).
